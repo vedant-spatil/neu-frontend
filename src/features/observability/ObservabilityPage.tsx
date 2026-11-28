@@ -125,6 +125,13 @@ export default function ObservabilityPage() {
         </Card>
       </div>
 
+      {(d.skipped_panels ?? []).length > 0 && (
+        <p className="text-sm text-warn-600">
+          Some panels could not be loaded: {(d.skipped_panels ?? []).join(", ")}. Run{" "}
+          <code className="font-mono">python -m app.services.observability</code> on the API to check each query.
+        </p>
+      )}
+
       <LlmPanels d={d} />
 
       <Card title="Recent case runs" flush>

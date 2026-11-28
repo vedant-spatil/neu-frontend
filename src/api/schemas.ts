@@ -122,6 +122,8 @@ export const ObservabilitySchema = z.object({
       }),
     )
     .optional(),
+  // Panels whose log query was rejected; the rest of the page still renders.
+  skipped_panels: z.array(z.string()).optional(),
   // LLM usage (plan.md section 25, phase 2). All optional, so the page still renders on an older API.
   llm: z
     .object({

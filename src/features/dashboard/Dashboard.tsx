@@ -4,8 +4,7 @@ import { z } from "zod";
 import { api } from "../../api/client";
 import { TrendsSchema } from "../../api/schemas";
 import { useMe } from "../../auth/useAuth";
-// import { Columns } from "../../components/charts"; // score distribution, commented out for now
-import { Donut, HorizontalBars, PairedBars, TrendLine } from "../../components/charts";
+import { CHART_COLORS, Columns, Donut, HorizontalBars, PairedLines } from "../../components/charts";
 import DataTable from "../../components/DataTable";
 import { buttonClass, Card, EmptyState, ErrorState, PageHeader, StatCard, StatusBadge } from "../../components/ui";
 import { ruleLabel } from "../../lib/labels";
@@ -62,7 +61,7 @@ export default function Dashboard() {
   const ruleRows = Object.entries(d.alerts_above_threshold_by_rule)
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([name, value]) => ({ name: ruleLabel(name), value }));
-  const alertTrend = (trends.data?.alerts_by_day ?? []).map((r) => ({ label: shortDay(r.day), value: r.alerts }));
+  const alertTrend = (trends.data?.alerts_by_day ?? []).map((r) => ({ name: shortDay(r.day), value: r.alerts }));
   const activityRows = activity.slice(-14).map((r) => ({
     label: shortDay(r.day),
     a: r.cases_opened,
@@ -110,12 +109,12 @@ export default function Dashboard() {
         />
       </div>
 
-      {/* Row 1: cases and approvals, the alert rate (the same width as Decisions in row 2), then the alert rules. */}
-      <div className={`grid gap-6 ${isAdmin ? "xl:grid-cols-5" : ""}`}>
-        <Card title="Cases opened and approvals, last 14 days" className={`h-full ${isAdmin ? "xl:col-span-2" : ""}`}>
-          <PairedBars rows={activityRows} seriesA="Cases opened" seriesB="Approved" empty="No case activity yet." />
-        </Card>
-        {isAdmin && (
+      {/* Row 1 (admin only): alerts per day, the alert rate (the same width as Decisions in row 2), the alert rules. */}
+      {isAdmin && (
+        <div className="grid gap-6 xl:grid-cols-5">
+          <Card title="Alerts per day" className="h-full xl:col-span-2">
+            <Columns rows={alertTrend} empty="No alert history yet." color={CHART_COLORS.BRAND} label="Alerts" />
+          </Card>
           <Card title="Alert rate" className="h-full xl:col-span-1">
             {d.alert_rate && d.alert_rate.transactions > 0 ? (
               <div className="flex h-full min-h-40 flex-col justify-center gap-2">
@@ -130,22 +129,18 @@ export default function Dashboard() {
               <EmptyState text="No transactions loaded yet." />
             )}
           </Card>
-        )}
-        {isAdmin && (
           <Card title="Alerts above threshold by rule" className="h-full xl:col-span-2">
-            <HorizontalBars rows={ruleRows} empty="No alerts above threshold." />
+            <HorizontalBars rows={ruleRows} empty="No alerts above threshold." label="Alerts" />
           </Card>
-        )}
-      </div>
+        </div>
+      )}
 
-      {/* Row 2: alerts per day (80%) with decisions (20%). QA has no alert chart, so decisions take the row. */}
+      {/* Row 2: cases opened and approvals (80%) with decisions (20%). */}
       <div className="grid gap-6 xl:grid-cols-5">
-        {isAdmin && (
-          <Card title="Alerts per day" className="xl:col-span-4">
-            <TrendLine rows={alertTrend} label="Alerts" empty="No alert history yet." />
-          </Card>
-        )}
-        <Card title="Decisions" className={isAdmin ? "xl:col-span-1" : "xl:col-span-5"}>
+        <Card title="Cases opened and approvals, last 14 days" className="xl:col-span-4">
+          <PairedLines rows={activityRows} seriesA="Cases opened" seriesB="Approved" empty="No case activity yet." />
+        </Card>
+        <Card title="Decisions" className="xl:col-span-1">
           <Donut
             rows={[
               { name: "Approved", value: approved },

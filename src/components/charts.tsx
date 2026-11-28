@@ -85,17 +85,28 @@ export function StackedColumns({
   );
 }
 
-/** Vertical columns. Used for the score distribution. */
-export function Columns({ rows, empty, color = INK }: { rows: Row[]; empty: string; color?: string }) {
+/** Vertical columns. Used for alerts per day (and the score distribution, now hidden). */
+export function Columns({
+  rows,
+  empty,
+  color = INK,
+  label = "value",
+}: {
+  rows: Row[];
+  empty: string;
+  color?: string;
+  /** The series name in the tooltip. */
+  label?: string;
+}) {
   if (rows.length === 0) return <EmptyState text={empty} />;
   return (
-    <ResponsiveContainer width="100%" height={220}>
+    <ResponsiveContainer width="100%" height={240}>
       <BarChart data={rows} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
         <CartesianGrid vertical={false} stroke="#e7e8ea" />
         <XAxis dataKey="name" tick={{ fontSize: 12, fill: MUTED }} />
-        <YAxis tick={{ fontSize: 12, fill: MUTED }} width={36} />
-        <Tooltip />
-        <Bar dataKey="value" fill={color} radius={[6, 6, 0, 0]} />
+        <YAxis tick={{ fontSize: 12, fill: MUTED }} width={36} allowDecimals={false} />
+        <Tooltip cursor={{ fill: "#f1f2f3" }} />
+        <Bar dataKey="value" name={label} fill={color} radius={[4, 4, 0, 0]} maxBarSize={28} />
       </BarChart>
     </ResponsiveContainer>
   );
@@ -140,6 +151,35 @@ export function TrendLine({ rows, label, empty }: { rows: { label: string; value
         <YAxis tick={{ fontSize: 12, fill: MUTED }} width={36} />
         <Tooltip />
         <Line type="monotone" dataKey="value" name={label} stroke={BRAND} strokeWidth={2.5} dot={false} />
+      </LineChart>
+    </ResponsiveContainer>
+  );
+}
+
+/** Two lines over days, for example cases opened against approvals. Blue and red pass the palette checks; dots mark
+ * each day so a single day still shows, and the legend names both series. */
+export function PairedLines({
+  rows,
+  seriesA,
+  seriesB,
+  empty,
+}: {
+  rows: { label: string; a: number; b: number }[];
+  seriesA: string;
+  seriesB: string;
+  empty: string;
+}) {
+  if (rows.length === 0) return <EmptyState text={empty} />;
+  return (
+    <ResponsiveContainer width="100%" height={240}>
+      <LineChart data={rows} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+        <CartesianGrid vertical={false} stroke="#e7e8ea" />
+        <XAxis dataKey="label" tick={{ fontSize: 12, fill: MUTED }} />
+        <YAxis tick={{ fontSize: 12, fill: MUTED }} width={36} allowDecimals={false} />
+        <Tooltip />
+        <Legend iconType="circle" />
+        <Line type="monotone" dataKey="a" name={seriesA} stroke={INFO} strokeWidth={2} dot={{ r: 4, strokeWidth: 2, fill: "#ffffff" }} />
+        <Line type="monotone" dataKey="b" name={seriesB} stroke={BRAND} strokeWidth={2} dot={{ r: 4, strokeWidth: 2, fill: "#ffffff" }} />
       </LineChart>
     </ResponsiveContainer>
   );

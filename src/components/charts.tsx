@@ -26,16 +26,60 @@ const PALETTE = [BRAND, INK, WARN, INFO, OK, MUTED];
 
 export type Row = { name: string; value: number };
 
-/** Horizontal bars, one per row. Used for alerts by rule and top accounts. */
-export function HorizontalBars({ rows, empty, color = BRAND }: { rows: Row[]; empty: string; color?: string }) {
+/** Horizontal bars, one per row. Used for alerts by rule, top accounts, cost by agent and node durations. */
+export function HorizontalBars({
+  rows,
+  empty,
+  color = BRAND,
+  format,
+  label = "value",
+}: {
+  rows: Row[];
+  empty: string;
+  color?: string;
+  /** Formats the value in the tooltip, for example seconds or dollars. */
+  format?: (value: number) => string;
+  label?: string;
+}) {
   if (rows.length === 0) return <EmptyState text={empty} />;
   return (
     <ResponsiveContainer width="100%" height={Math.max(160, rows.length * 34)}>
       <BarChart data={rows} layout="vertical" margin={{ left: 8, right: 16 }}>
         <XAxis type="number" hide />
         <YAxis type="category" dataKey="name" width={130} tick={{ fontSize: 12, fill: INK }} />
-        <Tooltip />
-        <Bar dataKey="value" fill={color} radius={[0, 6, 6, 0]} barSize={14} />
+        <Tooltip formatter={(v: number) => [format ? format(v) : v, label]} cursor={{ fill: "#f1f2f3" }} />
+        <Bar dataKey="value" fill={color} radius={[0, 4, 4, 0]} barSize={14} />
+      </BarChart>
+    </ResponsiveContainer>
+  );
+}
+
+/** Two series stacked per label, for example input and output tokens per hour. Blue and red pass the palette checks
+ * (lightness, chroma, colour-blind separation); a 2px surface gap keeps the two segments apart. */
+export function StackedColumns({
+  rows,
+  seriesA,
+  seriesB,
+  empty,
+  format,
+}: {
+  rows: { label: string; a: number; b: number }[];
+  seriesA: string;
+  seriesB: string;
+  empty: string;
+  format?: (value: number) => string;
+}) {
+  if (rows.length === 0) return <EmptyState text={empty} />;
+  return (
+    <ResponsiveContainer width="100%" height={240}>
+      <BarChart data={rows} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+        <CartesianGrid vertical={false} stroke="#e7e8ea" />
+        <XAxis dataKey="label" tick={{ fontSize: 12, fill: MUTED }} />
+        <YAxis tick={{ fontSize: 12, fill: MUTED }} width={44} tickFormatter={format} />
+        <Tooltip formatter={(v: number, name: string) => [format ? format(v) : v, name]} cursor={{ fill: "#f1f2f3" }} />
+        <Legend iconType="circle" />
+        <Bar dataKey="a" name={seriesA} stackId="s" fill={INFO} stroke="#ffffff" strokeWidth={2} />
+        <Bar dataKey="b" name={seriesB} stackId="s" fill={BRAND} stroke="#ffffff" strokeWidth={2} radius={[4, 4, 0, 0]} />
       </BarChart>
     </ResponsiveContainer>
   );

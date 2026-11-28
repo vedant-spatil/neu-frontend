@@ -4,6 +4,9 @@ import { describe, expect, it } from "vitest";
 import { ObservabilitySchema } from "../api/schemas";
 import LlmPanels, { formatTokens, formatUsd } from "../features/observability/LlmPanels";
 
+// recharts sizes its charts with ResizeObserver, which jsdom lacks.
+globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
+
 const data = ObservabilitySchema.parse({
   enabled: true,
   llm: {
@@ -23,17 +26,18 @@ const data = ObservabilitySchema.parse({
 });
 
 describe("LlmPanels", () => {
-  it("shows totals, cost per approved SAR, agents, models, top cases and tools", () => {
+  it("shows cost, failures, Ask, agents, models, top cases and tools", () => {
     render(<MemoryRouter><LlmPanels d={data} /></MemoryRouter>);
-    expect(screen.getByText("100.0k")).toBeTruthy();
+    expect(screen.getByText("100.0k total")).toBeTruthy();
+    expect(screen.getByText("2 of 40")).toBeTruthy();
+    expect(screen.getByText("3 questions")).toBeTruthy();
     expect(screen.getByText("$0.03")).toBeTruthy();
     expect(screen.getByText("$0.0066 per approved SAR")).toBeTruthy();
     expect(screen.getAllByText("report_writer").length).toBe(1);
     expect(screen.getByText("openai/gpt-oss-120b")).toBeTruthy();
     expect(screen.getByRole("link", { name: "#3" }).getAttribute("href")).toBe("/cases/3");
     expect(screen.getByText("graph_template")).toBeTruthy();
-    expect(screen.getByText(/3 questions/)).toBeTruthy();
-  });
+      });
 
   it("renders nothing for an API without LLM fields", () => {
     const { container } = render(<MemoryRouter><LlmPanels d={{ enabled: true }} /></MemoryRouter>);

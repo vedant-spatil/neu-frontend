@@ -4,11 +4,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { api } from "../../api/client";
 import { EvaluationSchema, ProjectDetailSchema, UserOptionSchema } from "../../api/schemas";
-import { buttonClass, Card, EmptyState, ErrorState, PageHeader, StatCard } from "../../components/ui";
+import DataTable from "../../components/DataTable";
+import { buttonClass, Card, ErrorState, PageHeader, StatCard } from "../../components/ui";
 import { canReject, chunkAccounts, MIN_REJECT_REASON, parseAccountIds } from "./helpers";
 
 const UsersSchema = z.array(UserOptionSchema);
 const EvaluationsSchema = z.array(EvaluationSchema);
+type Evaluation = z.infer<typeof EvaluationSchema>;
 
 export default function AdminProjectDetailPage() {
   const { projectId } = useParams();
@@ -148,64 +150,64 @@ export default function AdminProjectDetailPage() {
 
       <Card title="QA evaluations" flush>
         {evaluations.isError && <div className="px-5 pb-5"><ErrorState text="Could not load evaluations." /></div>}
-        {evaluations.data && evaluations.data.length === 0 && <EmptyState text="No evaluations yet." />}
-        {evaluations.data && evaluations.data.length > 0 && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-line text-left text-ink-600">
-                  <th className="px-5 py-3 font-medium">Account</th>
-                  <th className="px-5 py-3 font-medium">Status</th>
-                  <th className="px-5 py-3 font-medium">Tags</th>
-                  <th className="px-5 py-3 font-medium">Notes</th>
-                  <th className="px-5 py-3 font-medium">Review</th>
-                </tr>
-              </thead>
-              <tbody>
-                {evaluations.data.map((e) => (
-                  <tr key={e.id} className="border-b border-line align-top last:border-0">
-                    <td className="px-5 py-3 font-mono text-xs text-ink-900">{e.account_id}</td>
-                    <td className="px-5 py-3 text-ink-900">
-                      {e.status}
-                      {e.reject_reason && <div className="mt-1 text-xs text-brand-600">{e.reject_reason}</div>}
-                    </td>
-                    <td className="px-5 py-3 text-xs text-ink-600">{e.tags.join(", ")}</td>
-                    <td className="px-5 py-3 text-xs text-ink-600">{e.notes}</td>
-                    <td className="px-5 py-3">
-                      {e.status === "submitted" ? (
-                        <div className="space-y-2">
-                          <button
-                            onClick={() => review.mutate({ evaluationId: e.id, action: "accept" })}
-                            disabled={review.isPending}
-                            className={buttonClass("secondary")}
-                          >
-                            Accept
-                          </button>
-                          <div className="flex gap-2">
-                            <input
-                              value={reasons[e.id] ?? ""}
-                              onChange={(ev) => setReasons({ ...reasons, [e.id]: ev.target.value })}
-                              placeholder={`Reject reason (${MIN_REJECT_REASON}+ chars)`}
-                              className={inputClass}
-                            />
-                            <button
-                              disabled={!canReject(reasons[e.id] ?? "") || review.isPending}
-                              onClick={() => review.mutate({ evaluationId: e.id, action: "reject", reason: reasons[e.id] })}
-                              className={buttonClass("secondary")}
-                            >
-                              Reject
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <span className="text-xs text-ink-400">{e.status}</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        {evaluations.data && (
+          <DataTable<Evaluation>
+            label="QA evaluations"
+            rows={evaluations.data}
+            empty="No evaluations yet."
+            autoRowHeight
+            pageSize={25}
+            columns={[
+              { field: "account_id", headerName: "Account", cellClassName: "font-mono text-xs" },
+              {
+                field: "status", headerName: "Status",
+                renderCell: ({ row }) => (
+                  <div>
+                    {row.status}
+                    {row.reject_reason && <div className="mt-1 text-xs text-brand-600">{row.reject_reason}</div>}
+                  </div>
+                ),
+              },
+              {
+                field: "tags", headerName: "Tags", cellClassName: "text-xs text-ink-600 whitespace-normal",
+                valueFormatter: (v: string[]) => v.join(", "),
+              },
+              { field: "notes", headerName: "Notes", cellClassName: "text-xs text-ink-600 whitespace-normal" },
+              {
+                field: "review", headerName: "Review", flex: 2, minWidth: 320, sortable: false,
+                renderCell: ({ row }) => row.status === "submitted" ? (
+                  // Keys typed here stay in the input instead of moving the grid's focus.
+                  <div className="space-y-2" onKeyDown={(ev) => ev.stopPropagation()}>
+                    <button
+                      onClick={() => review.mutate({ evaluationId: row.id, action: "accept" })}
+                      disabled={review.isPending}
+                      className={buttonClass("secondary")}
+                    >
+                      Accept
+                    </button>
+                    <div className="flex gap-2">
+                      <input
+                        value={reasons[row.id] ?? ""}
+                        onChange={(ev) => setReasons({ ...reasons, [row.id]: ev.target.value })}
+                        placeholder={`Reject reason (${MIN_REJECT_REASON}+ chars)`}
+                        aria-label={`Reject reason for ${row.account_id}`}
+                        className={inputClass}
+                      />
+                      <button
+                        disabled={!canReject(reasons[row.id] ?? "") || review.isPending}
+                        onClick={() => review.mutate({ evaluationId: row.id, action: "reject", reason: reasons[row.id] })}
+                        className={buttonClass("secondary")}
+                      >
+                        Reject
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <span className="text-xs text-ink-400">{row.status}</span>
+                ),
+              },
+            ]}
+          />
         )}
         {review.isError && (
           <div className="px-5 pb-5 pt-3"><ErrorState text="Review failed. The evaluation may have changed." /></div>

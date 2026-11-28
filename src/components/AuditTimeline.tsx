@@ -100,7 +100,9 @@ export default function AuditTimeline({
       {shown.length === 0 ? (
         <EmptyState text={events.length === 0 ? "No events yet." : "No events for this account."} />
       ) : (
-        <ol className="relative space-y-4 border-l-2 border-line pl-5 text-sm">
+        // Scrolls inside the card (about 10 events in view), so a long trail does not stretch the page.
+        <div className="max-h-[32rem] overflow-y-auto pr-2" tabIndex={0} aria-label="Audit events">
+        <ol className="relative ml-3 mt-1 space-y-4 border-l-2 border-line pl-5 text-sm">
           {shown.map((e, i) => {
             const isError = e.kind === "error" || e.node.endsWith("error");
             const message = typeof e.payload.error === "string" ? e.payload.error : null;
@@ -124,6 +126,7 @@ export default function AuditTimeline({
             );
           })}
         </ol>
+        </div>
       )}
     </Card>
   );

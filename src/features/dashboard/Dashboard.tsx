@@ -6,6 +6,7 @@ import { TrendsSchema } from "../../api/schemas";
 import { useMe } from "../../auth/useAuth";
 // import { Columns } from "../../components/charts"; // score distribution, commented out for now
 import { Donut, HorizontalBars, PairedBars, TrendLine } from "../../components/charts";
+import DataTable from "../../components/DataTable";
 import { buttonClass, Card, EmptyState, ErrorState, PageHeader, StatCard, StatusBadge } from "../../components/ui";
 import { ruleLabel } from "../../lib/labels";
 import RecentProjects from "./RecentProjects";
@@ -27,6 +28,8 @@ const DashboardSchema = z.object({
   // Admin only: alerts above threshold, and all transactions, for the alert rate card.
   alert_rate: z.object({ alerts: z.number(), transactions: z.number() }).optional(),
 });
+
+type TopAccount = z.infer<typeof DashboardSchema>["top_accounts_by_alerts"][number];
 
 const shortDay = (iso: string) => iso.slice(5); // "2022-09-01" -> "09-01"
 
@@ -156,56 +159,31 @@ export default function Dashboard() {
       {/* Row 3: top accounts (one case per account) beside the newest projects. */}
       <div className="grid gap-6 xl:grid-cols-2">
       {isAdmin && (
-        <Card title="Top accounts by alerts">
-          {d.top_accounts_by_alerts.length === 0 ? (
-            <EmptyState text="No accounts with alerts yet." />
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[32rem] text-sm">
-                <thead>
-                  <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-ink-400">
-                    <th className="py-2 font-medium">Account</th>
-                    <th className="py-2 font-medium">Case</th>
-                    <th className="py-2 text-right font-medium">Alerts</th>
-                    <th className="py-2 text-center font-medium">Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {d.top_accounts_by_alerts.map((a) => {
-                    const target = a.case_id !== null ? `/cases/${a.case_id}` : `/alerts?account=${encodeURIComponent(a.account_id)}`;
-                    return (
-                      <tr
-                        key={a.account_id}
-                        onClick={() => navigate(target)}
-                        className="cursor-pointer border-b border-line transition-colors last:border-0 hover:bg-page/60"
-                      >
-                        <td className="py-3 font-mono text-ink-900">{a.account_id}</td>
-                        <td className="py-3">
-                          {a.case_id !== null ? (
-                            <Link
-                              to={`/cases/${a.case_id}`}
-                              onClick={(e) => e.stopPropagation()}
-                              className="font-medium text-brand-600 hover:underline"
-                            >
-                              #{a.case_id}
-                            </Link>
-                          ) : (
-                            <span className="text-ink-400">No case yet</span>
-                          )}
-                        </td>
-                        <td className="py-3 text-right">
-                          <span className="font-semibold text-brand-600">{a.alerts}</span>
-                        </td>
-                        <td className="py-3 text-center">
-                          {a.case_status !== null ? <StatusBadge status={a.case_status} plain /> : <span className="text-ink-400">-</span>}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
+        <Card title="Top accounts by alerts" flush>
+          <DataTable<TopAccount>
+            label="Top accounts by alerts"
+            rows={d.top_accounts_by_alerts}
+            getRowId={(a) => a.account_id}
+            empty="No accounts with alerts yet."
+            onRowClick={(a) =>
+              navigate(a.case_id !== null ? `/cases/${a.case_id}` : `/alerts?account=${encodeURIComponent(a.account_id)}`)}
+            columns={[
+              { field: "account_id", headerName: "Account", cellClassName: "font-mono" },
+              {
+                field: "case_id", headerName: "Case",
+                renderCell: ({ row }) => row.case_id !== null ? (
+                  <Link to={`/cases/${row.case_id}`} onClick={(e) => e.stopPropagation()}
+                        className="font-medium text-brand-600 hover:underline">#{row.case_id}</Link>
+                ) : <span className="text-ink-400">No case yet</span>,
+              },
+              { field: "alerts", headerName: "Alerts", type: "number", cellClassName: "font-semibold text-brand-600" },
+              {
+                field: "case_status", headerName: "Status", align: "center", headerAlign: "center",
+                renderCell: ({ row }) => row.case_status !== null
+                  ? <StatusBadge status={row.case_status} plain /> : <span className="text-ink-400">-</span>,
+              },
+            ]}
+          />
         </Card>
       )}
         <RecentProjects />

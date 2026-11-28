@@ -4,7 +4,8 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { z } from "zod";
 import { api } from "../../api/client";
 import { AlertSchema, CaseSchema } from "../../api/schemas";
-import { buttonClass, Card, ErrorState, PageHeader } from "../../components/ui";
+import DataTable, { type Column } from "../../components/DataTable";
+import { Card, ErrorState, PageHeader } from "../../components/ui";
 import { ruleLabel } from "../../lib/labels";
 import { useDebounced } from "../../lib/useDebounced";
 
@@ -14,6 +15,8 @@ const PageSchema = z.object({
   limit: z.number(),
   items: z.array(AlertSchema),
 });
+
+type Alert = z.infer<typeof AlertSchema>;
 
 const PAGE_SIZE = 25;
 // Mirrors TRIAGE_THRESHOLD in the API settings (backend app/config.py). Alerts below it are hidden unless "All alerts" is chosen.
@@ -67,7 +70,31 @@ export default function AlertQueue() {
     onSuccess: (c) => navigate(`/cases/${c.id}`),
   });
 
-  const totalPages = alerts.data ? Math.max(1, Math.ceil(alerts.data.total / PAGE_SIZE)) : 1;
+  const columns: Column<Alert>[] = [
+    { field: "account_id", headerName: "Account", cellClassName: "font-mono" },
+    {
+      field: "amount", headerName: "Peak amount", type: "number", align: "left", headerAlign: "left",
+      valueFormatter: (v: number) => v.toLocaleString(undefined, { minimumFractionDigits: 2 }),
+    },
+    {
+      field: "ts", headerName: "First seen", cellClassName: "text-ink-600",
+      valueFormatter: (v: string) => v.replace("T", " ").slice(0, 16),
+    },
+    {
+      field: "rules", headerName: "Rules", flex: 1.5,
+      renderCell: ({ row }) => row.rules.map((r) => <span key={r} className="mr-3 text-brand-600">{ruleLabel(r)}</span>),
+    },
+    {
+      field: "risk_score", headerName: "Score", type: "number", align: "left", headerAlign: "left", width: 90,
+      cellClassName: "font-semibold", valueFormatter: (v: number) => v.toFixed(2),
+    },
+    {
+      field: "open", headerName: "", width: 120, align: "right",
+      renderCell: ({ row }) => (
+        <span className="font-medium text-brand-600">{open.isPending && open.variables === row.id ? "Opening…" : "Open case"}</span>
+      ),
+    },
+  ];
 
   return (
     <div className="space-y-6">
@@ -123,59 +150,17 @@ export default function AlertQueue() {
 
       {alerts.data && (
         <Card flush>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-line text-left text-ink-600">
-                  <th className="px-5 py-3 font-medium">Account</th>
-                  <th className="px-5 py-3 font-medium">Peak amount</th>
-                  <th className="px-5 py-3 font-medium">First seen</th>
-                  <th className="px-5 py-3 font-medium">Rules</th>
-                  <th className="px-5 py-3 font-medium">Score</th>
-                  <th className="px-5 py-3" />
-                </tr>
-              </thead>
-              <tbody>
-                {alerts.data.items.map((a) => (
-                  <tr
-                    key={a.id}
-                    onClick={() => !open.isPending && open.mutate(a.id)}
-                    className="cursor-pointer border-b border-line last:border-0 hover:bg-page/60"
-                  >
-                    <td className="px-5 py-3 font-mono text-ink-900">{a.account_id}</td>
-                    <td className="px-5 py-3 text-ink-900">{a.amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
-                    <td className="px-5 py-3 text-ink-600">{a.ts.replace("T", " ").slice(0, 16)}</td>
-                    <td className="px-5 py-3">
-                      {a.rules.map((r) => (
-                        <span key={r} className="mr-3 text-sm text-brand-600">{ruleLabel(r)}</span>
-                      ))}
-                    </td>
-                    <td className="px-5 py-3 font-semibold text-ink-900">{a.risk_score.toFixed(2)}</td>
-                    <td className="px-5 py-3 text-right text-sm font-medium text-brand-600">
-                      {open.isPending && open.variables === a.id ? "Opening…" : "Open case"}
-                    </td>
-                  </tr>
-                ))}
-                {alerts.data.items.length === 0 && (
-                  <tr>
-                    <td colSpan={6} className="px-5 py-10 text-center text-ink-400">No alerts match this filter.</td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+          <DataTable<Alert>
+            label="Alerts"
+            rows={alerts.data.items}
+            columns={columns}
+            empty="No alerts match this filter."
+            onRowClick={(a) => !open.isPending && open.mutate(a.id)}
+            loading={alerts.isFetching}
+            server={{ total: alerts.data.total, page, pageSize: PAGE_SIZE, onPageChange: setPage }}
+          />
         </Card>
       )}
-
-      <nav className="flex items-center justify-end gap-3 text-sm text-ink-600">
-        <button className={buttonClass("secondary")} disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
-          Previous
-        </button>
-        <span>Page {page + 1} of {totalPages}</span>
-        <button className={buttonClass("secondary")} disabled={page + 1 >= totalPages} onClick={() => setPage((p) => p + 1)}>
-          Next
-        </button>
-      </nav>
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { api, ApiError } from "../../api/client";
 import { CaseSchema, ProjectSummarySchema } from "../../api/schemas";
 import { useMe } from "../../auth/useAuth";
+import DataTable, { type Column } from "../../components/DataTable";
 import { buttonClass, Card, ErrorState, PageHeader, StatusBadge } from "../../components/ui";
 import { validProjectName } from "../projects/helpers";
 import { useDebounced } from "../../lib/useDebounced";
@@ -47,6 +48,8 @@ const RunResultSchema = z.object({
   queued: z.number(),
   skipped: z.array(z.object({ case_id: z.number(), reason: z.string() })),
 });
+
+type Case = z.infer<typeof CaseSchema>;
 
 const PAGE_SIZE = 25;
 const STATUSES = ["pending", "open", "awaiting_review", "approved", "closed", "failed", "superseded"];
@@ -165,28 +168,21 @@ export default function CasesList() {
     onError: () => toast.error("Could not start the audit timelines."),
   });
 
-  const totalPages = cases.data ? Math.max(1, Math.ceil(cases.data.total / PAGE_SIZE)) : 1;
-  const pageIds = cases.data?.items.map((c) => c.id) ?? [];
-  const allOnPage = pageIds.length > 0 && pageIds.every((id) => selected.has(id));
   const canAdd = projectChoice !== "new" || validProjectName(newName);
 
-  function toggle(id: number) {
-    setSelected((cur) => {
-      const next = new Set(cur);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
-
-  function toggleAllOnPage() {
-    setSelected((cur) => {
-      const next = new Set(cur);
-      if (allOnPage) pageIds.forEach((id) => next.delete(id));
-      else pageIds.forEach((id) => next.add(id));
-      return next;
-    });
-  }
+  const columns: Column<Case>[] = [
+    { field: "id", headerName: "Case", cellClassName: "font-semibold", valueFormatter: (v: number) => `Case ${v}` },
+    { field: "alert_id", headerName: "Alert", cellClassName: "text-ink-600", valueFormatter: (v: number) => `Alert ${v}` },
+    { field: "status", headerName: "Status", renderCell: ({ row }) => <StatusBadge status={row.status} plain /> },
+    {
+      field: "risk_score", headerName: "Score", type: "number", align: "left", headerAlign: "left",
+      cellClassName: "font-semibold", valueFormatter: (v: number) => v.toFixed(2),
+    },
+    {
+      field: "open", headerName: "", width: 90, align: "right",
+      renderCell: () => <span className="font-medium text-brand-600">Open</span>,
+    },
+  ];
 
   return (
     <div className="space-y-6">
@@ -308,69 +304,21 @@ export default function CasesList() {
 
       {cases.data && (
         <Card flush>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-line text-left text-ink-600">
-                  {isAdmin && (
-                    <th className="w-10 px-5 py-3">
-                      <input type="checkbox" aria-label="Select all on this page" checked={allOnPage}
-                             onChange={toggleAllOnPage} disabled={pageIds.length === 0} />
-                    </th>
-                  )}
-                  <th className="px-5 py-3 font-medium">Case</th>
-                  <th className="px-5 py-3 font-medium">Alert</th>
-                  <th className="px-5 py-3 font-medium">Status</th>
-                  <th className="px-5 py-3 font-medium">Score</th>
-                  <th className="px-5 py-3" />
-                </tr>
-              </thead>
-              <tbody>
-                {cases.data.items.map((c) => (
-                  <tr
-                    key={c.id}
-                    onClick={() => navigate(`/cases/${c.id}`)}
-                    className="cursor-pointer border-b border-line last:border-0 hover:bg-page/60"
-                  >
-                    {isAdmin && (
-                      <td className="px-5 py-3" onClick={(e) => e.stopPropagation()}>
-                        <input type="checkbox" aria-label={`Select case ${c.id}`} checked={selected.has(c.id)}
-                               onChange={() => toggle(c.id)} />
-                      </td>
-                    )}
-                    <td className="px-5 py-3 font-semibold text-ink-900">Case {c.id}</td>
-                    <td className="px-5 py-3 text-ink-600">Alert {c.alert_id}</td>
-                    <td className="px-5 py-3"><StatusBadge status={c.status} plain /></td>
-                    <td className="px-5 py-3 font-semibold text-ink-900">{c.risk_score.toFixed(2)}</td>
-                    <td className="px-5 py-3 text-right">
-                      <span className="font-medium text-brand-600">Open</span>
-                    </td>
-                  </tr>
-                ))}
-                {cases.data.items.length === 0 && (
-                  <tr>
-                    <td colSpan={isAdmin ? 6 : 5} className="px-5 py-10 text-center text-ink-400">
-                      No cases match this filter.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+          <DataTable<Case>
+            label="Cases"
+            rows={cases.data.items}
+            columns={columns}
+            empty="No cases match this filter."
+            onRowClick={(c) => navigate(`/cases/${c.id}`)}
+            loading={cases.isFetching}
+            server={{
+              total: cases.data.total, page, pageSize: PAGE_SIZE,
+              onPageChange: (p) => { setPage(p); setSelected(new Set()); },
+            }}
+            selection={isAdmin ? { ids: [...selected], onChange: (ids) => setSelected(new Set(ids.map(Number))) } : undefined}
+          />
         </Card>
       )}
-
-      <nav className="flex items-center justify-end gap-3 text-sm text-ink-600">
-        <button className={buttonClass("secondary")} disabled={page === 0}
-                onClick={() => { setPage((p) => p - 1); setSelected(new Set()); }}>
-          Previous
-        </button>
-        <span>Page {page + 1} of {totalPages}</span>
-        <button className={buttonClass("secondary")} disabled={page + 1 >= totalPages}
-                onClick={() => { setPage((p) => p + 1); setSelected(new Set()); }}>
-          Next
-        </button>
-      </nav>
     </div>
   );
 }

@@ -10,7 +10,8 @@ import {
   TagsSchema,
   type QaAccount,
 } from "../../api/schemas";
-import { buttonClass, Card, EmptyState, ErrorState, PageHeader, StatusBadge } from "../../components/ui";
+import DataTable from "../../components/DataTable";
+import { buttonClass, Card, ErrorState, PageHeader, StatusBadge } from "../../components/ui";
 import { needsResubmit } from "./helpers";
 
 const QaAccountsSchema = z.array(QaAccountSchema);
@@ -96,39 +97,38 @@ export default function QaProjectDetailPage() {
       {accounts.isError && <ErrorState text="Could not load accounts." />}
 
       <Card title="Accounts" flush>
-        {accounts.data && accounts.data.length === 0 && <EmptyState text="No accounts in this project yet." />}
-        {accounts.data && accounts.data.length > 0 && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-line text-left text-ink-600">
-                  <th className="px-5 py-3 font-medium">Account</th>
-                  <th className="px-5 py-3 font-medium">Status</th>
-                  <th className="px-5 py-3" />
-                </tr>
-              </thead>
-              <tbody>
-                {accounts.data.map((a) => (
-                  <tr
-                    key={a.account_id}
-                    onClick={() => open(a)}
-                    className="cursor-pointer border-b border-line last:border-0 hover:bg-page/60"
-                  >
-                    <td className="px-5 py-3 font-mono text-xs text-ink-900">{a.account_id}</td>
-                    <td className="px-5 py-3">
-                      <StatusBadge status={a.status} />
-                      {a.evaluation_id !== null && rejectReasons.has(a.evaluation_id) && (
-                        <div className="mt-1 text-xs text-brand-600">Rejected: {rejectReasons.get(a.evaluation_id)}</div>
-                      )}
-                    </td>
-                    <td className="px-5 py-3 text-right text-sm font-medium text-brand-600">
-                      {needsResubmit(a.status) ? "Resubmit" : a.status === "not_started" ? "Review" : "View"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        {accounts.data && (
+          <DataTable<QaAccount>
+            label="Accounts"
+            rows={accounts.data}
+            getRowId={(a) => a.account_id}
+            empty="No accounts in this project yet."
+            onRowClick={open}
+            autoRowHeight
+            pageSize={25}
+            columns={[
+              { field: "account_id", headerName: "Account", cellClassName: "font-mono text-xs" },
+              {
+                field: "status", headerName: "Status", flex: 2,
+                renderCell: ({ row }) => (
+                  <div>
+                    <StatusBadge status={row.status} />
+                    {row.evaluation_id !== null && rejectReasons.has(row.evaluation_id) && (
+                      <div className="mt-1 text-xs text-brand-600">Rejected: {rejectReasons.get(row.evaluation_id)}</div>
+                    )}
+                  </div>
+                ),
+              },
+              {
+                field: "action", headerName: "", width: 110, align: "right", sortable: false,
+                renderCell: ({ row }) => (
+                  <span className="font-medium text-brand-600">
+                    {needsResubmit(row.status) ? "Resubmit" : row.status === "not_started" ? "Review" : "View"}
+                  </span>
+                ),
+              },
+            ]}
+          />
         )}
       </Card>
 

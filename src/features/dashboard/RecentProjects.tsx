@@ -5,10 +5,12 @@ import { z } from "zod";
 import { api } from "../../api/client";
 import { ProjectSummarySchema } from "../../api/schemas";
 import { useMe } from "../../auth/useAuth";
+import DataTable from "../../components/DataTable";
 import { Card, EmptyState, ErrorState } from "../../components/ui";
 import { useDebounced } from "../../lib/useDebounced";
 
 const ProjectListSchema = z.array(ProjectSummarySchema);
+type Project = z.infer<typeof ProjectSummarySchema>;
 const ROW_LIMIT = 8;
 
 type Filter = "all" | "ready" | "empty";
@@ -89,48 +91,36 @@ export default function RecentProjects() {
       )}
 
       {rows.length > 0 && (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[30rem] text-sm">
-            <thead>
-              <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-ink-400">
-                <th className="py-2 font-medium">Project</th>
-                <th className="py-2 font-medium">Status</th>
-                <th className="py-2 text-right font-medium">Members</th>
-                <th className="py-2 text-right font-medium">Accounts</th>
-                <th className="py-2 text-right font-medium">Created</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.slice(0, ROW_LIMIT).map((p) => {
-                const ready = (p.accounts ?? 0) > 0;
-                return (
-                  <tr
-                    key={p.id}
-                    onClick={() => navigate(`${base}/${p.id}`)}
-                    className="cursor-pointer border-b border-line transition-colors last:border-0 hover:bg-page/60"
-                  >
-                    <td className="py-3 font-semibold text-ink-900">
-                      <Link to={`${base}/${p.id}`} onClick={(e) => e.stopPropagation()} className="hover:underline">
-                        {p.name}
-                      </Link>
-                    </td>
-                    <td className="py-3">
-                      <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${
-                        ready ? "text-ok-600" : "text-ink-600"
-                      }`}>
-                        <span className={`h-1.5 w-1.5 rounded-full ${ready ? "bg-ok-600" : "bg-ink-400"}`} />
-                        {ready ? "Ready" : "No accounts"}
-                      </span>
-                    </td>
-                    <td className="py-3 text-right">{p.members ?? 0}</td>
-                    <td className="py-3 text-right">{p.accounts ?? 0}</td>
-                    <td className="py-3 text-right text-ink-600">{formatDate(p.created_at)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <DataTable<Project>
+          label="Recent projects"
+          rows={rows.slice(0, ROW_LIMIT)}
+          onRowClick={(p) => navigate(`${base}/${p.id}`)}
+          columns={[
+            {
+              field: "name", headerName: "Project", flex: 1.5,
+              renderCell: ({ row }) => (
+                <Link to={`${base}/${row.id}`} onClick={(e) => e.stopPropagation()} className="font-semibold hover:underline">
+                  {row.name}
+                </Link>
+              ),
+            },
+            {
+              field: "ready", headerName: "Status", valueGetter: (_v, row) => (row.accounts ?? 0) > 0,
+              renderCell: ({ value }) => (
+                <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${value ? "text-ok-600" : "text-ink-600"}`}>
+                  <span className={`h-1.5 w-1.5 rounded-full ${value ? "bg-ok-600" : "bg-ink-400"}`} />
+                  {value ? "Ready" : "No accounts"}
+                </span>
+              ),
+            },
+            { field: "members", headerName: "Members", type: "number", valueGetter: (v) => v ?? 0 },
+            { field: "accounts", headerName: "Accounts", type: "number", valueGetter: (v) => v ?? 0 },
+            {
+              field: "created_at", headerName: "Created", align: "right", headerAlign: "right", cellClassName: "text-ink-600",
+              valueFormatter: (v: string | null) => formatDate(v),
+            },
+          ]}
+        />
       )}
     </Card>
   );

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { displayName } from "../lib/labels";
 
 /**
  * A white panel with a soft shadow. Optional title and action (for example a "See all" link).
@@ -101,7 +102,7 @@ export function StatusBadge({ status }: { status: string; plain?: boolean }) {
   // Coloured text only, with no background. The `plain` prop is still accepted by older callers and ignored.
   const tone = STATUS_TONE[status] ?? "text-ink-600";
   const text = tone.split(" ").find((c) => c.startsWith("text-")) ?? "text-ink-600";
-  const label = STATUS_LABEL[status] ?? status.replace(/_/g, " ");
+  const label = STATUS_LABEL[status] ?? displayName(status).toLowerCase();
   return (
     <span title={STATUS_HINT[status]} className={`text-xs font-medium ${text}`}>
       {label}

@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { api } from "../../api/client";
 import FieldSelect from "../../components/FieldSelect";
+import { displayName } from "../../lib/labels";
 import { buttonClass, Card, ErrorState, PageHeader, StatusBadge, Stepper } from "../../components/ui";
 import CsvUploadDialog from "./CsvUploadDialog";
 import { saveSyncStarted, savedImportId, savedSyncStarted, startUpload, useUploadState } from "./importState";
@@ -192,7 +193,7 @@ export default function ImportPage() {
           <p className="mb-4 flex items-center gap-2 text-sm text-ink-600">
             <InfoIcon />
             {missing.length > 0
-              ? `Map these required fields first: ${missing.join(", ")}`
+              ? `Map these required fields first: ${missing.map(displayName).join(", ")}`
               : "All required fields are mapped."}
           </p>
 
@@ -210,7 +211,7 @@ export default function ImportPage() {
                 const chosen = mapping[f.field] ?? "";
                 return (
                   <tr key={f.field} className="border-b border-line last:border-0">
-                    <td className="py-3 font-mono text-ink-900">{f.field}</td>
+                    <td className="py-3 text-ink-900">{displayName(f.field)}</td>
                     <td className="py-3">
                       <span className={`text-xs font-medium ${
                         f.required ? "text-brand-600" : "text-ink-600"
@@ -221,7 +222,7 @@ export default function ImportPage() {
                     <td className="py-3">
                       <div className="flex items-center gap-2">
                         <FieldSelect
-                          label={`CSV column for ${f.field}`}
+                          label={`CSV column for ${displayName(f.field)}`}
                           value={chosen}
                           options={optionsFor(f.field)}
                           disabled={busy}

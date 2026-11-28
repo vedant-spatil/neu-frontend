@@ -12,6 +12,7 @@ import {
 } from "../../api/schemas";
 import DataTable from "../../components/DataTable";
 import { buttonClass, Card, ErrorState, PageHeader, StatusBadge } from "../../components/ui";
+import { displayName } from "../../lib/labels";
 import { needsResubmit } from "./helpers";
 
 const QaAccountsSchema = z.array(QaAccountSchema);
@@ -150,7 +151,7 @@ export default function QaProjectDetailPage() {
                       }`}
                     >
                       <input type="checkbox" checked={checked} onChange={() => toggleTag(t)} />
-                      {t}
+                      {displayName(t)}
                     </label>
                   );
                 })}
@@ -177,7 +178,7 @@ export default function QaProjectDetailPage() {
               {submit.isError && <ErrorState text="Submit failed. Try again." />}
             </div>
           ) : (
-            <p className="text-sm text-ink-600">This account is {selected.status}. No changes needed.</p>
+            <p className="text-sm text-ink-600">This account is <StatusBadge status={selected.status} />. No changes needed.</p>
           )}
         </Card>
       )}

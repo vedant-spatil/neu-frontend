@@ -33,11 +33,12 @@ describe("LlmPanels", () => {
     expect(screen.getByText("3 questions")).toBeTruthy();
     expect(screen.getByText("$0.03")).toBeTruthy();
     expect(screen.getByText("$0.0066 per approved SAR")).toBeTruthy();
-    expect(screen.getAllByText("report_writer").length).toBe(1);
+    expect(screen.getAllByText("Report writer").length).toBe(1);
+    expect(screen.queryByText("report_writer")).toBeNull();
     expect(screen.getByText("openai/gpt-oss-120b")).toBeTruthy();
     expect(screen.getByRole("link", { name: "#3" }).getAttribute("href")).toBe("/cases/3");
-    expect(screen.getByText("graph_template")).toBeTruthy();
-      });
+    expect(screen.getByText("Graph pattern")).toBeTruthy();
+  });
 
   it("renders nothing for an API without LLM fields", () => {
     const { container } = render(<MemoryRouter><LlmPanels d={{ enabled: true }} /></MemoryRouter>);

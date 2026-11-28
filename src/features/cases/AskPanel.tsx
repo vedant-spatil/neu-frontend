@@ -1,10 +1,23 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { api } from "../../api/client";
+import { api, ApiError } from "../../api/client";
 import { AskSchema, type AskAnswer } from "../../api/schemas";
 import { buttonClass, Card, ErrorState } from "../../components/ui";
 
 type Turn = { question: string; reply: AskAnswer };
+
+/** The API's reason (for example the LLM rate limit), or a generic line. */
+export function errorText(error: unknown): string {
+  if (error instanceof ApiError) {
+    try {
+      const detail = (JSON.parse(error.message) as { detail?: unknown }).detail;
+      if (typeof detail === "string") return detail;
+    } catch {
+      // not JSON: fall through
+    }
+  }
+  return "The assistant could not answer. Try again shortly.";
+}
 
 /** Replaces party tokens (PARTY_001) with the names from the case's identity map, as the SAR view does. */
 export function withNames(text: string, identities: Record<string, string> = {}): string {
@@ -51,7 +64,7 @@ export default function AskPanel({ caseId, identities }: { caseId: number; ident
             )}
           </div>
         ))}
-        {ask.isError && <ErrorState text="The assistant could not answer. Try again shortly." />}
+        {ask.isError && <ErrorState text={errorText(ask.error)} />}
         <form
           className="flex flex-col gap-2"
           onSubmit={(e) => {

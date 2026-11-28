@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { api } from "../../api/client";
 import { ObservabilitySchema } from "../../api/schemas";
 import { Card, EmptyState, ErrorState, PageHeader, StatCard, StatusBadge } from "../../components/ui";
+import LlmPanels from "./LlmPanels";
 
 const WINDOWS = [
   { hours: 24, label: "Last 24 hours" },
@@ -123,6 +124,8 @@ export default function ObservabilityPage() {
           )}
         </Card>
       </div>
+
+      <LlmPanels d={d} />
 
       <Card title="Recent case runs" flush>
         {(d.recent ?? []).length === 0 ? (

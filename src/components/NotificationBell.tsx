@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import { z } from "zod";
 import { api } from "../api/client";
+import { cleanText } from "../lib/labels";
 
 const NotificationsSchema = z.object({
   unread: z.number(),
@@ -108,7 +109,7 @@ export default function NotificationBell() {
                 >
                   <span className="flex items-start gap-2.5">
                     <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${item.read ? "bg-transparent" : "bg-brand-600"}`} />
-                    <span>{item.message}</span>
+                    <span>{cleanText(item.message)}</span>
                   </span>
                   {item.created_at && (
                     <span className="mt-0.5 block pl-[18px] text-xs text-ink-400">

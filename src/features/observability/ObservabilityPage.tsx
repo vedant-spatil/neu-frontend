@@ -5,6 +5,7 @@ import { api } from "../../api/client";
 import { ObservabilitySchema, type Observability } from "../../api/schemas";
 import { CHART_COLORS, HorizontalBars } from "../../components/charts";
 import DataTable from "../../components/DataTable";
+import { displayName } from "../../lib/labels";
 import { Card, EmptyState, ErrorState, PageHeader, StatCard, StatusBadge } from "../../components/ui";
 import LlmPanels from "./LlmPanels";
 
@@ -133,14 +134,14 @@ export default function ObservabilityPage() {
         <StatCard
           label="Slowest node"
           value={slowest ? formatMs(slowest.p95_ms) : "-"}
-          trend={{ text: slowest ? `${slowest.node} (p95)` : "no node runs", tone: "neutral" }}
+          trend={{ text: slowest ? `${displayName(slowest.node)} (p95)` : "no node runs", tone: "neutral" }}
         />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-2">
         <Card title="p95 time per node">
           <HorizontalBars
-            rows={nodes.map((n) => ({ name: n.node, value: n.p95_ms ?? 0 }))}
+            rows={nodes.map((n) => ({ name: displayName(n.node), value: n.p95_ms ?? 0 }))}
             empty="No node runs in this window."
             color={CHART_COLORS.INFO}
             format={formatMs}
@@ -155,7 +156,7 @@ export default function ObservabilityPage() {
             <ul className="divide-y divide-line text-sm">
               {(d.error_types ?? []).map((e) => (
                 <li key={e.error_type} className="flex items-center justify-between py-2.5">
-                  <span className="font-mono text-ink-900">{e.error_type}</span>
+                  <span className="text-ink-900">{displayName(e.error_type)}</span>
                   <span className="font-semibold text-brand-600">{e.count}</span>
                 </li>
               ))}
@@ -171,7 +172,7 @@ export default function ObservabilityPage() {
           getRowId={(n) => n.node}
           empty="No node runs in this window."
           columns={[
-            { field: "node", headerName: "Node", flex: 1.5, cellClassName: "font-mono" },
+            { field: "node", headerName: "Node", flex: 1.5, valueFormatter: (v: string) => displayName(v) },
             { field: "count", headerName: "Runs", type: "number" },
             { field: "p95_ms", headerName: "p95", type: "number", valueFormatter: (v: number | null) => formatMs(v) },
             {

@@ -5,7 +5,8 @@ import { z } from "zod";
 import { api } from "../../api/client";
 import { EvaluationSchema, ProjectDetailSchema, UserOptionSchema } from "../../api/schemas";
 import DataTable from "../../components/DataTable";
-import { buttonClass, Card, ErrorState, PageHeader, StatCard } from "../../components/ui";
+import { buttonClass, Card, ErrorState, PageHeader, StatCard, StatusBadge } from "../../components/ui";
+import { displayName } from "../../lib/labels";
 import { canReject, chunkAccounts, MIN_REJECT_REASON, parseAccountIds } from "./helpers";
 
 const UsersSchema = z.array(UserOptionSchema);
@@ -163,14 +164,14 @@ export default function AdminProjectDetailPage() {
                 field: "status", headerName: "Status",
                 renderCell: ({ row }) => (
                   <div>
-                    {row.status}
+                    <StatusBadge status={row.status} />
                     {row.reject_reason && <div className="mt-1 text-xs text-brand-600">{row.reject_reason}</div>}
                   </div>
                 ),
               },
               {
                 field: "tags", headerName: "Tags", cellClassName: "text-xs text-ink-600 whitespace-normal",
-                valueFormatter: (v: string[]) => v.join(", "),
+                valueFormatter: (v: string[]) => v.map(displayName).join(", "),
               },
               { field: "notes", headerName: "Notes", cellClassName: "text-xs text-ink-600 whitespace-normal" },
               {
@@ -203,7 +204,7 @@ export default function AdminProjectDetailPage() {
                     </div>
                   </div>
                 ) : (
-                  <span className="text-xs text-ink-400">{row.status}</span>
+                  <StatusBadge status={row.status} />
                 ),
               },
             ]}

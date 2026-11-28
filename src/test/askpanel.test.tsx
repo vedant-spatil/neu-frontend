@@ -26,7 +26,7 @@ describe("AskPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ask" }));
     expect(await screen.findByText("Acme Trading LLC received funds within 24 hours.")).toBeTruthy();
     expect(screen.getByText("Transactions: 7")).toBeTruthy();
-    expect(screen.getByText(/graph_template/)).toBeTruthy();
+    expect(screen.getByText(/Graph pattern/)).toBeTruthy();
     expect(api).toHaveBeenCalledWith("/api/cases/5/ask", expect.objectContaining({ method: "POST" }));
   });
 });
@@ -41,7 +41,7 @@ describe("errorText", () => {
 });
 
 describe("withNames", () => {
-  it("leaves unknown tokens as they are", () => {
-    expect(withNames("PARTY_001 and PARTY_009", { PARTY_001: "A" })).toBe("A and PARTY_009");
+  it("shows a token with no name as Party NNN", () => {
+    expect(withNames("PARTY_001 and PARTY_009", { PARTY_001: "A" })).toBe("A and Party 009");
   });
 });

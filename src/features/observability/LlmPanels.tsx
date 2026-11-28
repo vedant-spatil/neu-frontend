@@ -3,6 +3,7 @@ import type { Observability } from "../../api/schemas";
 import { HorizontalBars, StackedColumns } from "../../components/charts";
 import DataTable, { type Column } from "../../components/DataTable";
 import { Card, StatCard } from "../../components/ui";
+import { displayName } from "../../lib/labels";
 import { formatMs } from "./ObservabilityPage";
 
 /** Tokens for display: 1,234 under ten thousand, then 12.3k and 1.2M. */
@@ -39,7 +40,7 @@ const num = { type: "number" as const };
 const errorCell = (v: number) => (v > 0 ? "font-semibold text-brand-600" : "");
 
 const AGENT_COLUMNS: Column<Agent>[] = [
-  { field: "agent", headerName: "Agent", flex: 1.4, cellClassName: "font-mono" },
+  { field: "agent", headerName: "Agent", flex: 1.4, valueFormatter: (v: string) => displayName(v) },
   { field: "calls", headerName: "Calls", ...num },
   {
     field: "tokens", headerName: "Tokens", ...num, valueGetter: (_v, a) => a.input_tokens + a.output_tokens,
@@ -58,7 +59,7 @@ const AGENT_COLUMNS: Column<Agent>[] = [
 ];
 
 const TOOL_COLUMNS: Column<Tool>[] = [
-  { field: "tool", headerName: "Tool", flex: 1.4, cellClassName: "font-mono" },
+  { field: "tool", headerName: "Tool", flex: 1.4, valueFormatter: (v: string) => displayName(v) },
   { field: "calls", headerName: "Calls", ...num },
   { field: "p95_ms", headerName: "p95", ...num, valueFormatter: (v: number | null) => formatMs(v) },
   { field: "errors", headerName: "Errors", ...num, cellClassName: (p) => errorCell(p.value as number) },
@@ -152,7 +153,7 @@ export default function LlmPanels({ d }: { d: Observability }) {
         </Card>
         <Card title="Cost by agent">
           <HorizontalBars
-            rows={agents.map((a) => ({ name: a.agent, value: a.cost_usd }))}
+            rows={agents.map((a) => ({ name: displayName(a.agent), value: a.cost_usd }))}
             empty="No LLM calls in this window."
             format={formatUsd}
             label="cost"

@@ -1,4 +1,5 @@
 import type { SarBody } from "../features/approvals/sarPrefill";
+import { cleanText, displayName, partyLabel } from "../lib/labels";
 import { Card } from "./ui";
 
 type Props = { version: number; body: SarBody; identities?: Record<string, string> };
@@ -8,7 +9,8 @@ const formatTime = (iso?: string) => (iso ? iso.replace("T", " ").slice(0, 16) :
 /** The SAR draft as readable sections. The raw JSON stays behind a disclosure for auditors. */
 export default function SarView({ version, body, identities = {} }: Props) {
   // The LLM writes tokens (PARTY_001). The investigator sees names, looked up from the case's encrypted map.
-  const named = (text: string) => text.replace(/PARTY_\d{3}/g, (t) => identities[t] ?? t);
+  // A token with no name reads "Party 001"; ids and dashes in the model's text are cleaned up (lib/labels.ts).
+  const named = (text: string) => cleanText(text).replace(/PARTY_\d{3}/g, (t) => identities[t] ?? partyLabel(t));
   const activity = body.activity;
   const cited = body.cited_txn_ids ?? [];
   return (
@@ -31,7 +33,7 @@ export default function SarView({ version, body, identities = {} }: Props) {
         <dl className="grid gap-4 sm:grid-cols-3">
           <div>
             <dt className="text-xs uppercase tracking-wide text-ink-400">Category</dt>
-            <dd className="mt-1 font-medium">{activity?.category ?? "-"}</dd>
+            <dd className="mt-1 font-medium">{activity?.category ? displayName(activity.category) : "-"}</dd>
           </div>
           <div>
             <dt className="text-xs uppercase tracking-wide text-ink-400">Period</dt>

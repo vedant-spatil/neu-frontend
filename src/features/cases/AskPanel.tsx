@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "../../api/client";
 import { AskSchema, type AskAnswer } from "../../api/schemas";
 import { buttonClass, Card, ErrorState } from "../../components/ui";
+import { cleanText, displayName, partyLabel } from "../../lib/labels";
 
 type Turn = { question: string; reply: AskAnswer };
 
@@ -19,9 +20,10 @@ export function errorText(error: unknown): string {
   return "The assistant could not answer. Try again shortly.";
 }
 
-/** Replaces party tokens (PARTY_001) with the names from the case's identity map, as the SAR view does. */
+/** Replaces party tokens (PARTY_001) with the names from the case's identity map, as the SAR view does ("Party 001"
+ * when a token has no name), and cleans ids and dashes out of the model's text. */
 export function withNames(text: string, identities: Record<string, string> = {}): string {
-  return text.replace(/PARTY_\d{3}/g, (t) => identities[t] ?? t);
+  return cleanText(text).replace(/PARTY_\d{3}/g, (t) => identities[t] ?? partyLabel(t));
 }
 
 /**
@@ -56,8 +58,8 @@ export default function AskPanel({ caseId, identities }: { caseId: number; ident
             {t.reply.tool_calls.length > 0 && (
               <ul className="text-xs text-ink-400">
                 {t.reply.tool_calls.map((c, j) => (
-                  <li key={j} className="font-mono">
-                    {c.ok ? "✓" : "✗"} {c.tool}
+                  <li key={j}>
+                    {c.ok ? "✓" : "✗"} {displayName(c.tool)}
                   </li>
                 ))}
               </ul>

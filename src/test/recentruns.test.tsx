@@ -41,7 +41,7 @@ describe("View switch", () => {
     expect(screen.queryByText("Recent case runs")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Fixed" }));
     expect(screen.getByText("Recent case runs")).toBeTruthy();
-    expect(screen.getByText("report_writer (p95)")).toBeTruthy(); // the slowest node, though listed second
+    expect(screen.getByText("Report writer (p95)")).toBeTruthy(); // the slowest node, though listed second
   });
 });
 

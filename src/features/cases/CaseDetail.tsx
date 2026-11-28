@@ -11,6 +11,7 @@ import SarView from "../../components/SarView";
 import { buttonClass, Card, ErrorState, StatusBadge } from "../../components/ui";
 import DecisionForm from "../approvals/DecisionForm";
 import type { SarBody } from "../approvals/sarPrefill";
+import AskPanel from "./AskPanel";
 
 const SarSchema = z.object({ version: z.number(), body: z.record(z.any()) });
 const QaUsersSchema = z.array(z.object({ id: z.number(), email: z.string(), role: z.string() }));
@@ -164,6 +165,10 @@ export default function CaseDetail() {
           <DecisionForm caseId={id} sar={sarQ.data?.body as SarBody | undefined} />
         )}
       </div>
+
+      {(status === "awaiting_review" || status === "approved" || status === "closed") && (
+        <AskPanel caseId={id} identities={identitiesQ.data} />
+      )}
     </div>
   );
 }
